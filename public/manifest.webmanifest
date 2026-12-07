@@ -1,0 +1,20 @@
+{
+  "name": "StudyMate — оюутны төлөвлөгч",
+  "short_name": "StudyMate",
+  "description": "Хичээлийн хуваарь, хийх ажил, сануулга, тэмдэглэл, Pomodoro, бүлгийн ажил — монгол хэл дээр.",
+  "lang": "mn",
+  "start_url": "/today",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0e1014",
+  "theme_color": "#0e1014",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
+  ],
+  "shortcuts": [
+    { "name": "Өнөөдөр", "url": "/today" },
+    { "name": "Төвлөрөх", "url": "/focus" },
+    { "name": "Шинэ тэмдэглэл", "url": "/notes" }
+  ]
+}

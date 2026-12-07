@@ -1,0 +1,113 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ------------------------------------------------------------------
+   StudyMate өнгөний систем (C · Бараан, төвлөрөлд чиглэсэн)
+   <html data-theme="dark|light" data-accent="teal|blue|violet|amber|pink" data-size="sm|md|lg">
+   ------------------------------------------------------------------ */
+:root,
+[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0e1014;
+  --side: #13161c;
+  --surface: #13161c;
+  --raised: #1c2129;
+  --hero: #151a20;
+  --line: #222731;
+  --line2: #1f242d;
+  --text: #e6e8eb;
+  --muted: #9aa3b2;
+  --soft: #aeb6c4;
+  --head: #ffffff;
+  --danger: #f87171;
+  --warn: #fbbf24;
+  --ok: #34d399;
+  --field: #171b22;
+  --field-line: #262c36;
+  --chip: #262c36;
+  --shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  /* хичээлийн өнгө */
+  --c-blue: #60a5fa;
+  --c-green: #34d399;
+  --c-amber: #fbbf24;
+  --c-violet: #a78bfa;
+  --c-red: #f87171;
+  --c-cyan: #22d3ee;
+  --c-pink: #f472b6;
+  --c-slate: #94a3b8;
+}
+
+[data-theme='light'] {
+  color-scheme: light;
+  --bg: #f5f6f8;
+  --side: #ffffff;
+  --surface: #ffffff;
+  --raised: #eef1f4;
+  --hero: #ffffff;
+  --line: #e2e5ea;
+  --line2: #eceef1;
+  --text: #1d2228;
+  --muted: #5b6472;
+  --soft: #46505c;
+  --head: #0b0d10;
+  --danger: #c62828;
+  --warn: #b45309;
+  --ok: #047857;
+  --field: #ffffff;
+  --field-line: #d9dde3;
+  --chip: #e8ebef;
+  --shadow: 0 16px 40px rgba(15, 23, 42, 0.14);
+  --c-blue: #2563eb;
+  --c-green: #059669;
+  --c-amber: #b45309;
+  --c-violet: #7c3aed;
+  --c-red: #dc2626;
+  --c-cyan: #0e7490;
+  --c-pink: #be185d;
+  --c-slate: #64748b;
+}
+
+/* Үндсэн өнгө: бараан горимд тод, цайвар горимд уншигдахуйц бараан хувилбар */
+[data-theme='dark'][data-accent='teal'], :root:not([data-accent]) { --accent: #2dd4bf; --on-accent: #062a25; --accent-soft: rgba(45, 212, 191, 0.22); --accent-line: rgba(45, 212, 191, 0.4); }
+[data-theme='dark'][data-accent='blue'] { --accent: #60a5fa; --on-accent: #0b1a33; --accent-soft: rgba(96, 165, 250, 0.22); --accent-line: rgba(96, 165, 250, 0.4); }
+[data-theme='dark'][data-accent='violet'] { --accent: #a78bfa; --on-accent: #1b1036; --accent-soft: rgba(167, 139, 250, 0.22); --accent-line: rgba(167, 139, 250, 0.4); }
+[data-theme='dark'][data-accent='amber'] { --accent: #fbbf24; --on-accent: #2a1a02; --accent-soft: rgba(251, 191, 36, 0.2); --accent-line: rgba(251, 191, 36, 0.4); }
+[data-theme='dark'][data-accent='pink'] { --accent: #f472b6; --on-accent: #3a0a22; --accent-soft: rgba(244, 114, 182, 0.22); --accent-line: rgba(244, 114, 182, 0.4); }
+[data-theme='light'][data-accent='teal'] { --accent: #0f766e; --on-accent: #ffffff; --accent-soft: rgba(15, 118, 110, 0.14); --accent-line: rgba(15, 118, 110, 0.4); }
+[data-theme='light'][data-accent='blue'] { --accent: #1d4ed8; --on-accent: #ffffff; --accent-soft: rgba(29, 78, 216, 0.12); --accent-line: rgba(29, 78, 216, 0.4); }
+[data-theme='light'][data-accent='violet'] { --accent: #6d28d9; --on-accent: #ffffff; --accent-soft: rgba(109, 40, 217, 0.12); --accent-line: rgba(109, 40, 217, 0.4); }
+[data-theme='light'][data-accent='amber'] { --accent: #b45309; --on-accent: #ffffff; --accent-soft: rgba(180, 83, 9, 0.12); --accent-line: rgba(180, 83, 9, 0.4); }
+[data-theme='light'][data-accent='pink'] { --accent: #be185d; --on-accent: #ffffff; --accent-soft: rgba(190, 24, 93, 0.12); --accent-line: rgba(190, 24, 93, 0.4); }
+
+/* Текстийн хэмжээ (NFR-12) — бүх rem хэмжээ дагаж томорно */
+html { font-size: 16px; }
+html[data-size='sm'] { font-size: 15px; }
+html[data-size='lg'] { font-size: 18px; }
+
+html, body { background: var(--bg); color: var(--text); }
+body { font-family: var(--font-inter), Inter, system-ui, sans-serif; -webkit-font-smoothing: antialiased; }
+::selection { background: var(--accent-soft); }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+@layer components {
+  .btn { @apply inline-flex h-10 items-center justify-center gap-2 whitespace-nowrap rounded-[10px] px-4 text-sm font-semibold transition disabled:cursor-not-allowed disabled:opacity-50; }
+  .btn-primary { @apply bg-accent text-on-accent hover:brightness-110; }
+  .btn-outline { @apply border border-fieldline bg-transparent text-soft hover:border-accent-line hover:text-head; }
+  .btn-accent { @apply border border-accent bg-transparent text-accent hover:bg-accent-soft; }
+  .btn-danger { @apply border border-fieldline bg-transparent text-danger hover:border-danger; }
+  .btn-icon { @apply inline-flex h-10 w-10 items-center justify-center rounded-[10px] border border-fieldline bg-field text-text hover:text-head; }
+  .input { @apply h-10 w-full min-w-0 rounded-[10px] border border-fieldline bg-field px-3 text-sm text-head outline-none placeholder:text-muted focus:border-accent; }
+  .textarea { @apply w-full min-w-0 rounded-[10px] border border-fieldline bg-field px-3 py-2.5 text-sm text-head outline-none placeholder:text-muted focus:border-accent; }
+  .label { @apply flex min-w-0 flex-col gap-1.5 text-[13px] text-muted; }
+  .card { @apply rounded-2xl border border-line bg-surface; }
+  .chip { @apply rounded-full border px-3 py-1.5 text-[13px] transition; }
+  .chip-on { @apply border-accent bg-accent-soft text-head; }
+  .chip-off { @apply border-fieldline bg-transparent text-soft hover:text-head; }
+  .seg { @apply inline-flex gap-0.5 rounded-[10px] bg-raised p-[3px]; }
+  .seg-btn { @apply rounded-lg px-3.5 py-1.5 text-[13px] text-muted transition hover:text-head; }
+  .seg-on { @apply bg-side font-semibold text-head shadow-sm; }
+  .section-title { @apply text-[15px] font-semibold text-head; }
+  .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.06em] text-muted; }
+  .h1 { @apply font-display text-[28px] font-bold leading-tight text-head; }
+}
