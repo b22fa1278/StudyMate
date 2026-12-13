@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ArrowLeft, LayoutTemplate, Trash2, Users } from 'lucide-react';
+import { ArrowLeft, Layers, LayoutTemplate, Trash2, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { mnError, useCourses } from '@/lib/hooks';
 import { cloneBlocks } from '@/lib/blocks';
 import { formatDateTime } from '@/lib/date';
+import { extractCards } from '@/lib/flashcards';
 import type { Block, Group, Note, NoteTemplate } from '@/lib/types';
 import { useApp } from '@/components/app-context';
 import BlockEditor from '@/components/BlockEditor';
@@ -97,6 +98,19 @@ export default function NoteEditorPage({ params }: { params: { id: string } }) {
     setTplOpen(false);
   }
 
+  // «Нэр томьёо :: тайлбар» мөрүүдээс давтлагын карт үүсгэнэ (давхардсаныг алгасна)
+  async function makeCards() {
+    if (!note) return;
+    await flush();
+    const found = extractCards(note.blocks);
+    if (!found.length) return toast('«Нэр томьёо :: тайлбар» хэлбэртэй мөр олдсонгүй', 'error');
+    const rows = found.map((c) => ({ ...c, user_id: user.id, note_id: note.id, course_id: note.course_id }));
+    const { data, error } = await supabase.from('flashcards').upsert(rows, { onConflict: 'user_id,front,note_id', ignoreDuplicates: true }).select('id');
+    if (error) return toast(mnError(error), 'error');
+    const added = data?.length ?? 0;
+    toast(added ? `${added} карт нэмэгдлээ — Давтлага хэсэгт давтаарай` : 'Бүх карт аль хэдийн үүссэн байна');
+  }
+
   async function remove() {
     if (!note || !window.confirm('Энэ тэмдэглэлийг устгах уу? Буцаах боломжгүй.')) return;
     pending.current = {};
@@ -115,6 +129,7 @@ export default function NoteEditorPage({ params }: { params: { id: string } }) {
   if (!note) return <Spinner />;
 
   const canDelete = note.user_id === user.id || group?.leader_id === user.id;
+  const cardCount = extractCards(note.blocks).length;
   const ownsCourse = note.user_id === user.id;
   const statusText = { saved: 'Хадгалсан', dirty: 'Өөрчлөгдсөн…', saving: 'Хадгалж байна…', error: 'Хадгалж чадсангүй' }[save];
 
@@ -132,6 +147,9 @@ export default function NoteEditorPage({ params }: { params: { id: string } }) {
         <span role="status" className={`ml-auto text-xs ${save === 'error' ? 'text-danger' : 'text-muted'}`}>
           {statusText}
         </span>
+        <button type="button" className="btn btn-outline h-9 px-3 text-[13px]" onClick={makeCards} title="«Нэр томьёо :: тайлбар» мөрүүдийг карт болгоно">
+          <Layers size={14} /> Карт үүсгэх{cardCount ? ` (${cardCount})` : ''}
+        </button>
         <button type="button" className="btn btn-outline h-9 px-3 text-[13px]" onClick={openTemplates}>
           <LayoutTemplate size={14} /> Загвар
         </button>
@@ -174,7 +192,7 @@ export default function NoteEditorPage({ params }: { params: { id: string } }) {
           <span>Үүсгэсэн {formatDateTime(note.created_at)}</span>
         </div>
         <BlockEditor value={note.blocks} onChange={(blocks) => change({ blocks })} />
-        <p className="mt-8 text-xs text-muted">Зөвлөмж: «/» дарж блокийн төрөл сонгоно. «# », «- », «[] », «&gt; » гэж бичээд гарчиг, жагсаалт, хийх ажил, ишлэл үүсгэнэ.</p>
+        <p className="mt-8 text-xs text-muted">Зөвлөмж: «/» дарж блокийн төрөл сонгоно. «# », «- », «[] », «&gt; » гэж бичээд гарчиг, жагсаалт, хийх ажил, ишлэл үүсгэнэ. «Инфляци :: Үнийн ерөнхий түвшин өсөх» гэж бичвэл «Карт үүсгэх» дарахад давтлагын карт болно.</p>
       </article>
 
       <Modal open={tplOpen} onClose={() => setTplOpen(false)} title="Загвар нэмэх">
