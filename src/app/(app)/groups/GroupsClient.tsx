@@ -6,6 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Crown, LogIn, Plus, Users } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { mnError } from '@/lib/hooks';
+import { isPremium } from '@/lib/profile';
 import { useApp } from '@/components/app-context';
 import { Empty, Modal, PageHeader, Spinner } from '@/components/ui';
 
@@ -59,7 +60,7 @@ export default function GroupsClient({ joinCode }: { joinCode: string }) {
     router.push(`/groups/${data as string}`);
   }
 
-  const limitReached = profile.plan === 'free' && groups.length >= 3;
+  const limitReached = !isPremium(profile) && groups.length >= 3;
 
   return (
     <div className="mx-auto max-w-5xl">
@@ -72,7 +73,7 @@ export default function GroupsClient({ joinCode }: { joinCode: string }) {
         </button>
       </PageHeader>
 
-      {limitReached && <p className="mb-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-soft">Үнэгүй хувилбарт 3 хүртэл бүлэгт хамрагдана. Premium (удахгүй QPay-ээр) хязгааргүй.</p>}
+      {limitReached && <p className="mb-4 rounded-xl border border-line bg-surface px-4 py-3 text-sm text-soft">Үнэгүй хувилбарт 3 хүртэл бүлэгт хамрагдана. <Link href="/billing" className="font-semibold text-accent">Premium</Link>-д хязгааргүй.</p>}
 
       {loading ? (
         <Spinner />
