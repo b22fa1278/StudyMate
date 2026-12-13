@@ -14,6 +14,8 @@ export type Profile = {
   created_at: string;
   avatar_url: string | null;
   premium_until: string | null;
+  /** Хэрэглэгчийн хичээлийн цагууд; null бол анхдагч */
+  class_periods: { start: string; end: string }[] | null;
 };
 
 export type Course = {

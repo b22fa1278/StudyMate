@@ -18,6 +18,7 @@ export function fallbackProfile(id: string, name: string): Profile {
     created_at: new Date().toISOString(),
     avatar_url: null,
     premium_until: null,
+    class_periods: null,
   };
 }
 

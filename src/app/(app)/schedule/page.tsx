@@ -1,10 +1,11 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Download, Pencil, Plus } from 'lucide-react';
+import { Download, Pencil, Plus, Settings2, Trash2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { mnError, useCourses } from '@/lib/hooks';
-import { CLASS_PERIODS, isoWeekday, shortTime, timeToHours, WEEKDAYS } from '@/lib/date';
+import { isoWeekday, shortTime, WEEKDAYS } from '@/lib/date';
+import { coveredPeriods, DEFAULT_PERIODS, nextPeriodAfter, periodsOf, validatePeriods, type Period } from '@/lib/periods';
 import { exportCalendar } from '@/lib/export';
 import { COURSE_COLORS, courseColor, type Course, type CourseColor, type Slot } from '@/lib/types';
 import { useApp } from '@/components/app-context';
@@ -16,19 +17,11 @@ const COLOR_LABEL: Record<CourseColor, string> = { blue: 'Цэнхэр', green: 
 type SlotDraft = { id?: string; course_id: string; weekday: number; start: string; end: string; kind: string };
 type CourseDraft = { id?: string; name: string; teacher: string; room: string; color: CourseColor };
 
-/** Хамгийн ойр цагийн мөрийг олох (сургуулийн цаг өөр байж болно) */
-const periodIndex = (t: string) => {
-  const h = timeToHours(t);
-  let best = 0;
-  CLASS_PERIODS.forEach((p, i) => {
-    if (Math.abs(timeToHours(p.start) - h) < Math.abs(timeToHours(CLASS_PERIODS[best].start) - h)) best = i;
-  });
-  return best;
-};
-
 export default function SchedulePage() {
   const supabase = createClient();
-  const { toast } = useApp();
+  const { user, profile, setProfile, toast } = useApp();
+  const periods = useMemo(() => periodsOf(profile), [profile]);
+  const [periodForm, setPeriodForm] = useState<Period[] | null>(null);
   const { courses, reload: reloadCourses, byId } = useCourses();
   const [slots, setSlots] = useState<Slot[]>([]);
   const [slotForm, setSlotForm] = useState<SlotDraft | null>(null);
@@ -46,14 +39,15 @@ export default function SchedulePage() {
   const showSunday = slots.some((s) => s.weekday === 7);
   const days = showSunday ? [1, 2, 3, 4, 5, 6, 7] : [1, 2, 3, 4, 5, 6];
   const today = isoWeekday(new Date());
+  // Хичээл дараалсан хэд хэдэн цаг үргэлжилбэл эхний мөрөнд үндсэн, дараагийн мөрүүдэд «үргэлжлэл» болж харагдана
   const grid = useMemo(() => {
-    const g: Record<string, Slot[]> = {};
+    const g: Record<string, { slot: Slot; cont: boolean; span: number }[]> = {};
     slots.forEach((s) => {
-      const k = `${s.weekday}-${periodIndex(s.start_time)}`;
-      (g[k] ||= []).push(s);
+      const rows = coveredPeriods(periods, s.start_time, s.end_time);
+      rows.forEach((pi, i) => (g[`${s.weekday}-${pi}`] ||= []).push({ slot: s, cont: i > 0, span: rows.length }));
     });
     return g;
-  }, [slots]);
+  }, [slots, periods]);
 
   async function saveCourse(e: React.FormEvent) {
     e.preventDefault();
@@ -104,8 +98,37 @@ export default function SchedulePage() {
       setCourseForm({ name: '', teacher: '', room: '', color: 'blue' });
       return;
     }
-    setSlotForm({ course_id: courses[0].id, weekday, start: CLASS_PERIODS[pi].start, end: CLASS_PERIODS[pi].end, kind: 'Лекц' });
+    const p = periods[Math.min(pi, periods.length - 1)];
+    setSlotForm({ course_id: courses[0].id, weekday, start: p.start, end: p.end, kind: 'Лекц' });
   };
+
+  // Цаг сонгох: нэг цаг дарвал тэр цаг; хажуугийн цагийг дарвал дараалсан 2 (3…) цаг болж сунана
+  function pickPeriod(i: number) {
+    if (!slotForm) return;
+    const sel = periods.map((_, k) => k).filter((k) => periods[k].start >= slotForm.start && periods[k].end <= slotForm.end);
+    const a = sel[0];
+    const b = sel[sel.length - 1];
+    let from = i;
+    let to = i;
+    if (sel.length && i === b + 1) [from, to] = [a, i];
+    else if (sel.length && i === a - 1) [from, to] = [i, b];
+    setSlotForm({ ...slotForm, start: periods[from].start, end: periods[to].end });
+  }
+
+  async function savePeriods(e: React.FormEvent) {
+    e.preventDefault();
+    if (!periodForm) return;
+    const err = validatePeriods(periodForm);
+    if (err) return toast(err, 'error');
+    const list = [...periodForm].sort((a, b) => a.start.localeCompare(b.start));
+    const isDefault = JSON.stringify(list) === JSON.stringify(DEFAULT_PERIODS);
+    const value = isDefault ? null : list;
+    const { error } = await supabase.from('profiles').update({ class_periods: value }).eq('id', user.id);
+    if (error) return toast(mnError(error), 'error');
+    setProfile({ ...profile, class_periods: value });
+    setPeriodForm(null);
+    toast('Хичээлийн цагууд хадгалагдлаа');
+  }
 
   return (
     <div className="mx-auto max-w-7xl">
@@ -119,6 +142,9 @@ export default function SchedulePage() {
           }}
         >
           <Download size={15} /> Google Calendar руу экспортлох
+        </button>
+        <button type="button" className="btn btn-outline" onClick={() => setPeriodForm(periods.map(({ start, end }) => ({ start, end })))}>
+          <Settings2 size={15} /> Цагийн хуваарь тохируулах
         </button>
         <button type="button" className="btn btn-primary" onClick={() => newSlot()}>
           <Plus size={16} /> Хичээлийн цаг
@@ -164,7 +190,7 @@ export default function SchedulePage() {
                 </span>
               ))}
             </div>
-            {CLASS_PERIODS.map((p, pi) => (
+            {periods.map((p, pi) => (
               <div key={p.label} className="grid gap-1.5 border-t border-line2 py-1.5" style={{ gridTemplateColumns: `76px repeat(${days.length}, minmax(0, 1fr))` }}>
                 <span className="pt-1 text-xs tabular-nums text-muted">
                   <span className="block font-semibold text-soft">{p.label}</span>
@@ -174,8 +200,20 @@ export default function SchedulePage() {
                   const cell = grid[`${d}-${pi}`] ?? [];
                   return (
                     <div key={d} className="flex min-h-[66px] flex-col gap-1 rounded-[10px]" style={d === today ? { background: 'color-mix(in srgb, var(--accent) 6%, transparent)' } : undefined}>
-                      {cell.map((s) => {
+                      {cell.map(({ slot: s, cont, span }) => {
                         const c = byId(s.course_id);
+                        if (cont)
+                          return (
+                            <button
+                              key={s.id}
+                              type="button"
+                              onClick={() => setSlotForm({ id: s.id, course_id: s.course_id, weekday: s.weekday, start: shortTime(s.start_time), end: shortTime(s.end_time), kind: s.kind })}
+                              className="flex-1 rounded-[10px] px-2.5 py-2 text-left text-xs text-muted"
+                              style={{ background: `color-mix(in srgb, ${courseColor(c?.color)} 9%, transparent)`, boxShadow: `inset 3px 0 0 ${courseColor(c?.color)}` }}
+                            >
+                              ↑ {c?.name ?? 'Хичээл'} үргэлжилнэ
+                            </button>
+                          );
                         return (
                           <button
                             key={s.id}
@@ -189,6 +227,7 @@ export default function SchedulePage() {
                               {s.kind}
                               {c?.room ? ` · ${c.room}` : ''}
                               {shortTime(s.start_time) !== p.start ? ` · ${shortTime(s.start_time)}` : ''}
+                              {span > 1 ? ` · ${span} цаг` : ''}
                             </span>
                           </button>
                         );
@@ -291,15 +330,16 @@ export default function SchedulePage() {
             <div className="label">
               Цаг
               <div className="flex flex-wrap gap-1.5">
-                {CLASS_PERIODS.map((p) => {
-                  const on = slotForm.start === p.start && slotForm.end === p.end;
+                {periods.map((p, i) => {
+                  const on = p.start >= slotForm.start && p.end <= slotForm.end;
                   return (
-                    <button key={p.label} type="button" aria-pressed={on} onClick={() => setSlotForm({ ...slotForm, start: p.start, end: p.end })} className={`chip ${on ? 'chip-on' : 'chip-off'}`}>
+                    <button key={p.label} type="button" aria-pressed={on} onClick={() => pickPeriod(i)} className={`chip ${on ? 'chip-on' : 'chip-off'}`}>
                       {p.label} · {p.start}
                     </button>
                   );
                 })}
               </div>
+              <span className="text-xs text-muted">Дараалсан 2 цаг үргэлжилдэг бол хажуугийн цагийг нэмж дарна. Цагууд таарахгүй бол дээрх «Цагийн хуваарь тохируулах»-аар өөрчилнө.</span>
             </div>
             <div className="grid grid-cols-2 gap-3">
               <label className="label">
@@ -321,6 +361,42 @@ export default function SchedulePage() {
                 </button>
               )}
             </div>
+          </form>
+        )}
+      </Modal>
+
+      <Modal open={!!periodForm} onClose={() => setPeriodForm(null)} title="Цагийн хуваарь тохируулах">
+        {periodForm && (
+          <form onSubmit={savePeriods} className="flex flex-col gap-3">
+            <p className="text-sm text-muted">Сургуулийнхаа хичээлийн цагуудыг оруулна. Энэ нь хуваарийн хүснэгтийн мөрүүд болон хичээл нэмэх үеийн сонголтууд болно.</p>
+            {periodForm.map((p, i) => (
+              <div key={i} className="flex items-end gap-2">
+                <span className="w-16 pb-2.5 text-sm font-semibold text-soft">{i + 1}-р цаг</span>
+                <label className="label flex-1">
+                  Эхлэх
+                  <input className="input" type="time" value={p.start} required onChange={(e) => setPeriodForm(periodForm.map((x, k) => (k === i ? { ...x, start: e.target.value } : x)))} />
+                </label>
+                <label className="label flex-1">
+                  Дуусах
+                  <input className="input" type="time" value={p.end} required onChange={(e) => setPeriodForm(periodForm.map((x, k) => (k === i ? { ...x, end: e.target.value } : x)))} />
+                </label>
+                <button type="button" aria-label={`${i + 1}-р цагийг устгах`} className="btn-icon text-danger" disabled={periodForm.length <= 1} onClick={() => setPeriodForm(periodForm.filter((_, k) => k !== i))}>
+                  <Trash2 size={15} />
+                </button>
+              </div>
+            ))}
+            <div className="flex flex-wrap gap-2">
+              <button type="button" className="btn btn-outline" disabled={periodForm.length >= 12} onClick={() => setPeriodForm([...periodForm, nextPeriodAfter(periodForm[periodForm.length - 1])])}>
+                <Plus size={15} /> Цаг нэмэх
+              </button>
+              <button type="button" className="btn btn-outline" onClick={() => setPeriodForm(DEFAULT_PERIODS.map((p) => ({ ...p })))}>
+                Анхны утга руу
+              </button>
+            </div>
+            <p className="text-xs text-muted">Одоо байгаа хичээлүүд хэвээр үлдэнэ — хүснэгтэд эхлэх цагтаа хамгийн ойр мөрөнд харагдана.</p>
+            <button type="submit" className="btn btn-primary">
+              Хадгалах
+            </button>
           </form>
         )}
       </Modal>
