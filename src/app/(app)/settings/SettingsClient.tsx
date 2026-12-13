@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bell, Check, Download, Monitor, Moon, Sun } from 'lucide-react';
@@ -11,6 +12,8 @@ import { ACCENTS, type Feedback, type ThemeMode, type TextSize } from '@/lib/typ
 import { useApp } from '@/components/app-context';
 import { notify } from '@/components/ReminderPoller';
 import { PageHeader } from '@/components/ui';
+import { isPremium } from '@/lib/profile';
+import ImageUpload from '@/components/ImageUpload';
 
 export type Tab = 'profile' | 'reminders' | 'appearance' | 'account';
 const TAB_LABEL: Record<Tab, string> = { profile: 'Профайл', reminders: 'Сануулга', appearance: 'Харагдах байдал', account: 'Бүртгэл' };
@@ -48,12 +51,12 @@ export default function SettingsClient({ initialTab }: { initialTab: Tab }) {
 function ProfileTab() {
   const supabase = createClient();
   const { user, profile, setProfile, toast } = useApp();
-  const [f, setF] = useState({ full_name: profile.full_name ?? '', school: profile.school ?? '', major: profile.major ?? '' });
+  const [f, setF] = useState({ full_name: profile.full_name ?? '' });
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const patch = { full_name: f.full_name.trim() || null, school: f.school.trim() || null, major: f.major.trim() || null };
+    const patch = { full_name: f.full_name.trim() || null };
     const { error } = await supabase.from('profiles').update(patch).eq('id', user.id);
     setBusy(false);
     if (error) return toast(mnError(error), 'error');
@@ -62,6 +65,19 @@ function ProfileTab() {
   }
   return (
     <form onSubmit={save} className="card flex max-w-xl flex-col gap-4 p-6">
+      <ImageUpload
+        bucket="avatars"
+        folder={user.id}
+        currentUrl={profile.avatar_url}
+        maxMb={2}
+        label="Профайл зураг"
+        onSaved={async (url) => {
+          const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+          if (error) return toast(mnError(error), 'error');
+          setProfile({ ...profile, avatar_url: url });
+          toast(url ? 'Профайл зураг шинэчлэгдлээ' : 'Зураг устгагдлаа');
+        }}
+      />
       <label className="label">
         Нэр
         <input className="input" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} maxLength={80} />
@@ -70,16 +86,6 @@ function ProfileTab() {
         И-мэйл
         <input className="input opacity-70" value={user.email} readOnly />
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="label">
-          Сургууль
-          <input className="input" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })} placeholder="СЭЗИС" maxLength={100} />
-        </label>
-        <label className="label">
-          Мэргэжил
-          <input className="input" value={f.major} onChange={(e) => setF({ ...f, major: e.target.value })} placeholder="Бизнесийн мэдээллийн систем" maxLength={100} />
-        </label>
-      </div>
       <button type="submit" disabled={busy} className="btn btn-primary self-start">
         Хадгалах
       </button>
@@ -109,7 +115,7 @@ function RemindersTab() {
   return (
     <div className="flex flex-col gap-6">
       <section className="card p-6">
-        <h2 className="section-title">Анхдагч сануулга</h2>
+        <h2 className="section-title">Сануулга</h2>
         <p className="mb-4 mt-1 text-sm text-muted">Шинэ ажил болон танд оноогдсон бүлгийн ажилд эдгээр хугацаанд сануулга ирнэ. Ажил бүр дээр тусад нь өөрчилж болно.</p>
         <div className="flex flex-wrap gap-2">
           {REMINDER_OPTIONS.map((o) => {
@@ -275,20 +281,24 @@ function AccountTab() {
       <section className="card flex flex-wrap items-center gap-4 p-6">
         <div className="min-w-[200px] flex-1">
           <div className="eyebrow">Багц</div>
-          <div className="font-display text-xl font-bold text-head">{profile.plan === 'premium' ? 'Premium' : 'Үнэгүй'}</div>
-          <p className="text-sm text-muted">{profile.plan === 'premium' ? 'Хязгааргүй бүлэг, бүх боломж нээлттэй.' : 'Бүх үндсэн боломж үнэгүй. Premium (хязгааргүй бүлэг) — удахгүй QPay-ээр.'}</p>
+          <div className="font-display text-xl font-bold text-head">{isPremium(profile) ? 'Premium' : 'Үнэгүй'}</div>
+          <p className="text-sm text-muted">
+            {isPremium(profile)
+              ? profile.premium_until
+                ? `${formatDateTime(profile.premium_until)} хүртэл хүчинтэй.`
+                : 'Хязгааргүй бүлэг, карт, Premium загварууд нээлттэй.'
+              : 'Бүх үндсэн боломж үнэгүй.'}
+          </p>
         </div>
-        {profile.plan !== 'premium' && (
-          <button type="button" className="btn btn-outline" disabled title="Удахгүй">
-            Premium — удахгүй
-          </button>
-        )}
+        <Link href="/billing" className={`btn ${isPremium(profile) ? 'btn-outline' : 'btn-primary'}`}>
+          {isPremium(profile) ? 'Төлбөрийн түүх' : 'Premium болох'}
+        </Link>
       </section>
 
       <section className="card flex flex-wrap items-center gap-4 p-6">
         <div className="min-w-[200px] flex-1">
           <h2 className="section-title">Хуанли экспорт</h2>
-          <p className="text-sm text-muted">Хичээлийн хуваарь, хугацаатай ажлуудаа .ics файлаар татаж Google/Apple Calendar-д оруулна.</p>
+          <p className="text-sm text-muted">Хичээлийн хуваарь, хугацаатай ажлуудаа .ics файлаар татаж Google/Apple Calendar-д оруулаарай.</p>
         </div>
         <button
           type="button"

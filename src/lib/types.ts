@@ -12,6 +12,10 @@ export type Profile = {
   text_size: TextSize;
   last_seen_at: string | null;
   created_at: string;
+  avatar_url: string | null;
+  premium_until: string | null;
+  /** Хэрэглэгчийн хичээлийн цагууд; null бол анхдагч */
+  class_periods: { start: string; end: string }[] | null;
 };
 
 export type Course = {
@@ -108,7 +112,38 @@ export type Feedback = {
 
 export type Announcement = { id: string; message: string; active: boolean; created_at: string };
 
-export type NoteTemplate = { id: string; name: string; blocks: Block[]; created_at: string };
+export type NoteTemplate = {
+  id: string;
+  name: string;
+  blocks: Block[];
+  created_at: string;
+  category: string;
+  description: string | null;
+  is_premium: boolean;
+  cover_url: string | null;
+  uses: number;
+};
+
+/** Каталогийн мөр (search_templates RPC) — агуулгагүй */
+export type TemplateCard = Omit<NoteTemplate, 'blocks'> & { block_count: number; total_count: number };
+
+export type Plan = { id: string; name: string; description: string | null; price: number; duration_days: number; active: boolean; sort: number };
+
+export type OrderStatus = 'pending' | 'paid' | 'cancelled';
+export type Order = { id: string; user_id: string; plan_id: string; amount: number; status: OrderStatus; created_at: string; paid_at: string | null };
+
+export type Flashcard = {
+  id: string;
+  user_id: string;
+  course_id: string | null;
+  note_id: string | null;
+  front: string;
+  back: string;
+  box: number;
+  due_at: string;
+  reviewed_at: string | null;
+  created_at: string;
+};
 
 export const TASK_KINDS: { value: TaskKind; label: string }[] = [
   { value: 'assignment', label: 'Даалгавар' },

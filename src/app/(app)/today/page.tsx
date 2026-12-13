@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Layers, Plus } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { mnError, useCourses } from '@/lib/hooks';
 import { addDays, endOfDay, fmtMinutes, formatLong, isoWeekday, mnWeekdayIndex, shortTime, startOfDay, startOfWeek, WEEKDAYS_SHORT, dueLabel } from '@/lib/date';
@@ -11,6 +11,7 @@ import { useApp } from '@/components/app-context';
 import TaskForm from '@/components/TaskForm';
 import TaskRow from '@/components/TaskRow';
 import { CourseDot, Empty, Spinner } from '@/components/ui';
+import WorkloadHeatmap from '@/components/WorkloadHeatmap';
 
 type Item = {
   id: string;
@@ -34,6 +35,8 @@ export default function TodayPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
   const [focus, setFocus] = useState<FocusSession[]>([]);
   const [week, setWeek] = useState({ done: 0, total: 0 });
+  const [dueCards, setDueCards] = useState<number | null>(null);
+  const [heatKey, setHeatKey] = useState(0); // ажил өөрчлөгдөхөд ачааллын зургийг шинэчилнэ
   const [loading, setLoading] = useState(true);
   const [tab, setTab] = useState<'today' | 'week' | 'overdue'>('today');
   const [form, setForm] = useState<{ open: boolean; task: Task | null }>({ open: false, task: null });
@@ -42,13 +45,16 @@ export default function TodayPage() {
     const now = new Date();
     const dayStart = startOfDay(now).toISOString();
     const wk = startOfWeek(now);
-    const [t, g, s, f, w] = await Promise.all([
+    const [t, g, s, f, w, fc] = await Promise.all([
       supabase.from('tasks').select('*').or(`status.eq.todo,completed_at.gte.${dayStart}`).order('due_at', { ascending: true, nullsFirst: false }),
       supabase.from('group_tasks').select('id, title, due_at, status, group_id, groups(name)').eq('assignee_id', user.id).or(`status.neq.done,completed_at.gte.${dayStart}`),
       supabase.from('schedule_slots').select('*').eq('weekday', isoWeekday(now)).order('start_time'),
       supabase.from('focus_sessions').select('*').gte('started_at', wk.toISOString()),
       supabase.from('tasks').select('status').gte('due_at', wk.toISOString()).lt('due_at', addDays(wk, 7).toISOString()),
+      supabase.from('flashcards').select('id', { count: 'exact', head: true }).lte('due_at', now.toISOString()),
     ]);
+    setDueCards(fc.count ?? 0);
+    setHeatKey((k) => k + 1);
     if (t.error) toast(mnError(t.error), 'error');
     const tasks: Item[] = ((t.data ?? []) as Task[]).map((x) => ({
       id: x.id, source: 'task', title: x.title, due_at: x.due_at, priority: x.priority, kind: x.kind, done: x.status === 'done', course_id: x.course_id, task: x,
@@ -202,6 +208,17 @@ export default function TodayPage() {
         </section>
 
         <div className="flex min-w-0 flex-[2_1_280px] flex-col gap-6">
+          <Link href="/review" className="card flex items-center gap-4 px-5 py-4 transition hover:border-accent-line">
+            <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-accent-soft text-accent">
+              <Layers size={20} aria-hidden="true" />
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block font-semibold text-head">{dueCards ? `Өнөөдөр давтах ${dueCards} карт` : 'Давтлага'}</span>
+              <span className="block text-xs text-muted">{dueCards ? '5 минут давтахад л цээжинд үлдэнэ' : dueCards === 0 ? 'Өнөөдрийн давтлага дууссан ✓' : 'Ачаалж байна…'}</span>
+            </span>
+            {!!dueCards && <span className="rounded-full bg-accent px-2.5 py-1 text-xs font-bold text-on-accent">{dueCards}</span>}
+          </Link>
+
           <section aria-labelledby="t-classes" className="card px-5 py-5">
             <div className="mb-2 flex items-center">
               <h2 id="t-classes" className="section-title mr-auto">
@@ -255,6 +272,10 @@ export default function TodayPage() {
             </div>
           </section>
         </div>
+      </div>
+
+      <div className="mt-6">
+        <WorkloadHeatmap key={heatKey} userId={user.id} />
       </div>
 
       <TaskForm open={form.open} task={form.task} courses={courses} defaultDue={new Date()} onClose={() => setForm({ open: false, task: null })} onSaved={load} />

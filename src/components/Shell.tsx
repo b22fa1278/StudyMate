@@ -4,13 +4,16 @@ import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  Home, CalendarDays, ListTodo, Calendar, NotebookPen, Timer, TrendingUp, Users, Settings, Shield, LogOut, Search, Menu, X, Sun, Moon,
+  Home, CalendarDays, ListTodo, Calendar, NotebookPen, Timer, TrendingUp, Users, Settings, Shield, LogOut, Search, Menu, X, Sun, Moon, Layers, Crown, Snowflake,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { applyTheme, resolveMode, storeTheme, type ThemePrefs } from '@/lib/theme';
 import { ACCENTS, type Profile, type ThemeMode } from '@/lib/types';
+import { displayName, initial, isPremium } from '@/lib/profile';
 import { AppContext } from './app-context';
 import ReminderPoller from './ReminderPoller';
+import HolidayLayer from './HolidayLayer';
+import { useHoliday } from '@/lib/holiday';
 
 const NAV = [
   { href: '/today', label: 'Өнөөдөр', icon: Home },
@@ -18,11 +21,12 @@ const NAV = [
   { href: '/tasks', label: 'Ажлууд', icon: ListTodo },
   { href: '/calendar', label: 'Хуанли', icon: Calendar },
   { href: '/notes', label: 'Тэмдэглэл', icon: NotebookPen },
+  { href: '/review', label: 'Давтлага', icon: Layers },
   { href: '/focus', label: 'Төвлөрөх', icon: Timer },
   { href: '/progress', label: 'Ахиц', icon: TrendingUp },
   { href: '/groups', label: 'Бүлгүүд', icon: Users },
 ];
-const MOBILE_NAV = [NAV[0], NAV[1], NAV[5], NAV[7]];
+const MOBILE_NAV = ['/today', '/schedule', '/review', '/groups'].map((h) => NAV.find((n) => n.href === h)!);
 const MODES: { value: ThemeMode; label: string }[] = [
   { value: 'dark', label: 'Бараан' },
   { value: 'light', label: 'Цайвар' },
@@ -51,6 +55,7 @@ export default function Shell({
   const [drawer, setDrawer] = useState(false);
   const [q, setQ] = useState('');
   const [hiddenNotice, setHiddenNotice] = useState<string | null>(null);
+  const holiday = useHoliday();
 
   // Профайлд хадгалсан загварыг хэрэглэнэ (өөр төхөөрөмж дээр сольсон байж болно)
   useEffect(() => {
@@ -145,6 +150,23 @@ export default function Shell({
         </Link>
       ))}
 
+      {holiday.info && (
+        <button
+          type="button"
+          aria-pressed={holiday.on}
+          onClick={holiday.toggle}
+          className={`mx-1 mt-4 rounded-xl border px-3 py-2.5 text-left transition ${holiday.on ? 'border-accent-line bg-accent-soft text-head' : 'border-dashed border-accent-line text-soft hover:text-head'}`}
+        >
+          <span className="flex items-center gap-2 text-sm font-bold">
+            <Snowflake size={16} className="text-accent" aria-hidden="true" /> {holiday.info.title}
+          </span>
+          <span className="mt-0.5 block text-xs opacity-85">
+            {holiday.info.daysLeft > 0 ? `${holiday.info.daysLeft} хоног үлдлээ · ` : 'Баярын мэнд! · '}
+            {holiday.on ? 'Энгийн загвар руу буцах' : 'Баярын загвар асаах'}
+          </span>
+        </button>
+      )}
+
       <div className="mt-auto flex flex-col gap-2.5 border-t border-line px-2.5 pb-1 pt-4">
         <div className="eyebrow">Харагдах байдал</div>
         <div role="group" aria-label="Горим" className="seg w-full">
@@ -168,7 +190,17 @@ export default function Shell({
           ))}
         </div>
       </div>
-      <Link href="/settings" aria-current={isActive('/settings') ? 'page' : undefined} className={`mt-2 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${isActive('/settings') ? 'bg-raised font-semibold text-head' : 'text-soft hover:text-head'}`}>
+      <Link href="/settings" className="mt-3 flex items-center gap-2.5 rounded-xl border border-line px-2.5 py-2 hover:bg-raised">
+        <Avatar profile={profile} size={30} />
+        <span className="min-w-0 flex-1">
+          <span className="block truncate text-sm font-semibold text-head">{displayName(profile)}</span>
+          <span className="block text-[11px] text-muted">{isPremium(profile) ? 'Premium' : 'Үнэгүй багц'}</span>
+        </span>
+      </Link>
+      <Link href="/billing" aria-current={isActive('/billing') ? 'page' : undefined} className={`mt-1 flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${isActive('/billing') ? 'bg-raised font-semibold text-head' : 'text-soft hover:text-head'}`}>
+        <Crown size={16} aria-hidden="true" className={isPremium(profile) ? 'text-accent' : ''} /> Багц ба төлбөр
+      </Link>
+      <Link href="/settings" aria-current={isActive('/settings') ? 'page' : undefined} className={`flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm ${isActive('/settings') ? 'bg-raised font-semibold text-head' : 'text-soft hover:text-head'}`}>
         <Settings size={16} aria-hidden="true" /> Тохиргоо
       </Link>
       {profile.role === 'admin' && (
@@ -243,7 +275,20 @@ export default function Shell({
           ))}
         </div>
         <ReminderPoller onReminder={(text) => toast(text)} />
+        {holiday.on && <HolidayLayer />}
       </div>
     </AppContext.Provider>
+  );
+}
+
+/** Профайл зураг (Supabase Storage) эсвэл нэрийн эхний үсэг */
+export function Avatar({ profile, size = 32 }: { profile: Pick<Profile, 'full_name' | 'avatar_url'>; size?: number }) {
+  return profile.avatar_url ? (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img src={profile.avatar_url} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />
+  ) : (
+    <span aria-hidden="true" className="grid shrink-0 place-items-center rounded-full bg-accent-soft font-semibold text-accent" style={{ width: size, height: size, fontSize: size * 0.42 }}>
+      {initial(profile.full_name)}
+    </span>
   );
 }

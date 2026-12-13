@@ -111,3 +111,60 @@ body { font-family: var(--font-inter), Inter, system-ui, sans-serif; -webkit-fon
   .eyebrow { @apply text-xs font-semibold uppercase tracking-[0.06em] text-muted; }
   .h1 { @apply font-display text-[28px] font-bold leading-tight text-head; }
 }
+
+/* Хөдөлгөөн — prefers-reduced-motion үед унтарна */
+@keyframes sm-pop { 0% { transform: scale(0.6); opacity: 0; } 60% { transform: scale(1.08); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes sm-rise { from { transform: translateY(8px); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes sm-confetti { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--dx), 120px) rotate(540deg); opacity: 0; } }
+.anim-pop { animation: sm-pop 0.5s cubic-bezier(0.2, 0.9, 0.3, 1.2) both; }
+.anim-rise { animation: sm-rise 0.35s ease-out both; }
+.confetti-bit { position: absolute; top: 40%; left: 50%; width: 7px; height: 11px; border-radius: 2px; animation: sm-confetti 1.3s ease-out forwards; }
+
+/* Давтлагын карт эргэх */
+.flip { perspective: 1200px; }
+.flip-inner { position: relative; width: 100%; height: 100%; transition: transform 0.5s cubic-bezier(0.3, 0.7, 0.2, 1); transform-style: preserve-3d; }
+.flip-on .flip-inner { transform: rotateY(180deg); }
+.flip-face { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.flip-back { transform: rotateY(180deg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .anim-pop, .anim-rise, .confetti-bit { animation: none; }
+  .flip-inner { transition: none; }
+}
+
+/* Мэйт — нэвтрэх хуудсанд картын цаана хөвөх */
+@keyframes mate-drift { 0%, 100% { transform: translateX(-70px); } 50% { transform: translateX(70px); } }
+@keyframes mate-bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+@keyframes mate-jump { 0%, 100% { transform: translateY(0); } 40% { transform: translateY(-40px); } }
+.mate-drift { animation: mate-drift 9s ease-in-out infinite; }
+.mate-still { transition: transform 0.6s ease; transform: translateX(0); }
+.mate-bob { animation: mate-bob 3s ease-in-out infinite; }
+.mate-jump { animation: mate-jump 0.55s ease-out 2; }
+@media (prefers-reduced-motion: reduce) { .mate-drift, .mate-bob, .mate-jump { animation: none; } }
+
+/* ------------------------------------------------------------------
+   Баярын загвар: <html data-holiday="newyear"> (lib/holiday.ts)
+   html[...][...] нь accent-ийн дүрмээс илүү давуу эрхтэй.
+   ------------------------------------------------------------------ */
+html[data-holiday='newyear'][data-theme='dark'] {
+  --bg: #0a1814; --side: #0e211c; --surface: #0e211c; --raised: #15302a; --hero: #102620;
+  --line: #1e3b34; --line2: #19342d; --text: #e7f1ed; --muted: #9db5ad; --soft: #b8ccc5;
+  --field: #0f251f; --field-line: #24443c; --chip: #1e3b34;
+  --accent: #f5c451; --on-accent: #2a1d02; --accent-soft: rgba(245, 196, 81, 0.16); --accent-line: rgba(245, 196, 81, 0.45);
+}
+html[data-holiday='newyear'][data-theme='light'] {
+  --bg: #fbf7ee; --side: #ffffff; --surface: #ffffff; --raised: #f3ecdc; --hero: #fffaf0;
+  --line: #e9dfc8; --line2: #f0e8d6; --text: #1d2a24; --muted: #5d6b63; --soft: #43524a;
+  --field: #ffffff; --field-line: #e0d5bd; --chip: #efe6d2;
+  --accent: #a16207; --on-accent: #ffffff; --accent-soft: rgba(161, 98, 7, 0.12); --accent-line: rgba(161, 98, 7, 0.4);
+}
+@keyframes sm-snow { from { transform: translateY(-12px); } to { transform: translateY(105vh); } }
+@keyframes sm-twinkle { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.snowflake { position: absolute; top: -12px; border-radius: 9999px; background: #fff; animation: sm-snow linear infinite; }
+.bulb { width: 12px; height: 16px; border-radius: 50% 50% 45% 45%; animation: sm-twinkle 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .snowflake { display: none; } .bulb { animation: none; } }
+
+/* Тэмдэглэл → Дэвтэр: шилэн хавтас доторх хичээлийн картууд */
+.folder-card { transform: translateY(var(--lift, 0px)) rotate(var(--tilt, 0deg)); transition: transform 0.45s cubic-bezier(0.25, 1.3, 0.4, 1); }
+.folder-card:hover { transform: translateY(calc(var(--lift, 0px) - 28px)) rotate(var(--tilt, 0deg)); }
+@media (prefers-reduced-motion: reduce) { .folder-card { transition: none; } }
