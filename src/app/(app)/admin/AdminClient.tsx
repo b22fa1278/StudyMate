@@ -177,7 +177,7 @@ export default function AdminClient() {
 
   const shownUsers = useMemo(() => {
     const term = q.trim().toLowerCase();
-    return users.filter((u) => !term || (u.full_name ?? '').toLowerCase().includes(term) || (u.school ?? '').toLowerCase().includes(term));
+    return users.filter((u) => !term || (u.full_name ?? '').toLowerCase().includes(term) );
   }, [users, q]);
 
   const reminderRate = stats && stats.reminders_due_30d ? Math.round((stats.reminders_sent_30d / stats.reminders_due_30d) * 100) : null;
@@ -357,7 +357,7 @@ export default function AdminClient() {
           <label className="relative mb-3 block max-w-xs">
             <span className="sr-only">Хэрэглэгч хайх</span>
             <Search size={15} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" aria-hidden="true" />
-            <input className="input pl-9" placeholder="Нэр, сургуулиар хайх…" value={q} onChange={(e) => setQ(e.target.value)} />
+            <input className="input pl-9" placeholder="Нэрээр хайх…" value={q} onChange={(e) => setQ(e.target.value)} />
           </label>
           <div className="overflow-x-auto">
             <table className="w-full min-w-[720px] text-sm">
@@ -376,7 +376,6 @@ export default function AdminClient() {
                   <tr key={u.id} className="border-t border-line2">
                     <td className="py-2.5">
                       <div className="font-semibold text-head">{u.full_name || '—'}</div>
-                      <div className="text-xs text-muted">{[u.school, u.major].filter(Boolean).join(' · ')}</div>
                     </td>
                     <td className="py-2.5 text-xs text-soft">{formatDateTime(u.created_at)}</td>
                     <td className="py-2.5 text-xs text-soft">{u.last_seen_at ? formatDateTime(u.last_seen_at) : '—'}</td>

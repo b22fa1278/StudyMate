@@ -12,6 +12,7 @@ import type { Group, Note, NoteTemplate } from '@/lib/types';
 import { useApp } from '@/components/app-context';
 import { CourseDot, Empty, Modal, PageHeader, Spinner } from '@/components/ui';
 import NotebookView from './NotebookView';
+import CourseSelect, { firstCourseId } from '@/components/CourseSelect';
 
 /** FR-07/08: тэмдэглэлийн жагсаалт, загвараас үүсгэх */
 export default function NotesPage() {
@@ -102,7 +103,7 @@ export default function NotesPage() {
           type="button"
           className="btn btn-accent"
           onClick={() => {
-            setDraft({ title: '', course_id: '', group_id: '', template: '' });
+            setDraft({ title: '', course_id: firstCourseId(courses), group_id: '', template: '' });
             setCreating(true);
           }}
         >
@@ -140,7 +141,7 @@ export default function NotesPage() {
         <Spinner />
       ) : filtered.length === 0 ? (
         <div className="card">
-          <Empty title={notes.length ? 'Тохирох тэмдэглэл алга' : 'Анхны тэмдэглэлээ бичээрэй'} text={notes.length ? undefined : '«Лекцийн тэмдэглэл», «Шалгалтын бэлтгэл» зэрэг бэлэн загвараас эхэлж болно.'} />
+          <Empty title={notes.length ? 'Тохирох тэмдэглэл алга' : 'Анхны тэмдэглэлээ бичээрэй'} text={notes.length ? undefined : 'Лекцийн тэмдэглэл, Шалгалтын бэлтгэл зэрэг бэлэн загвараас эхэлж болно.'} />
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -204,14 +205,7 @@ export default function NotesPage() {
           <div className="grid grid-cols-2 gap-3">
             <label className="label">
               Хичээл
-              <select className="input" value={draft.course_id} onChange={(e) => setDraft({ ...draft, course_id: e.target.value })}>
-                <option value="">— Сонгоогүй —</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <CourseSelect value={draft.course_id} onChange={(id) => setDraft({ ...draft, course_id: id })} courses={courses} />
             </label>
             <label className="label">
               Бүлэгтэй хуваалцах

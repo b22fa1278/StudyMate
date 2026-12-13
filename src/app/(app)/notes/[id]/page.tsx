@@ -178,7 +178,7 @@ export default function NoteEditorPage({ params }: { params: { id: string } }) {
             <label className="inline-flex items-center gap-2">
               Хичээл
               <select className="input h-8 w-auto py-0 text-xs" value={note.course_id ?? ''} onChange={(e) => change({ course_id: e.target.value || null })}>
-                <option value="">— Сонгоогүй —</option>
+                <option value="">{courses.length ? 'Хичээлгүй' : 'Одоогоор сонгоогүй байна'}</option>
                 {courses.map((c) => (
                   <option key={c.id} value={c.id}>
                     {c.name}

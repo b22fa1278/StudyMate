@@ -108,7 +108,7 @@ export default function ProgressPage() {
 
   return (
     <div className="mx-auto max-w-6xl">
-      <PageHeader title="Ахиц" sub="Хэр их төвлөрч, хэдэн ажлаа хугацаандаа дуусгав">
+      <PageHeader title="Ахиц" sub="Хэр их төвлөрч, хэдэн ажлаа хугацаандаа дуусгаснаа хараарай.">
         <div className="seg" role="group" aria-label="Хугацааны хүрээ">
           {(
             [

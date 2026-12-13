@@ -6,6 +6,7 @@ import { mnError } from '@/lib/hooks';
 import { pad, REMINDER_OPTIONS } from '@/lib/date';
 import { PRIORITIES, TASK_KINDS, type Course, type Task, type TaskKind } from '@/lib/types';
 import { useApp } from './app-context';
+import CourseSelect, { firstCourseId } from './CourseSelect';
 import { Modal } from './ui';
 
 type Draft = {
@@ -61,7 +62,7 @@ export default function TaskForm({
       const due = defaultDue ?? null;
       setD({
         title: '',
-        course_id: '',
+        course_id: firstCourseId(courses),
         kind: 'assignment',
         priority: 2,
         date: due ? toDate(due) : '',
@@ -70,7 +71,7 @@ export default function TaskForm({
         description: '',
       });
     }
-  }, [open, task, defaultDue, profile.default_reminders]);
+  }, [open, task, defaultDue, profile.default_reminders, courses]);
 
   if (!d) return null;
   const set = (patch: Partial<Draft>) => setD({ ...d, ...patch });
@@ -121,14 +122,7 @@ export default function TaskForm({
         <div className="grid grid-cols-2 gap-3">
           <label className="label">
             Хичээл
-            <select className="input" value={d.course_id} onChange={(e) => set({ course_id: e.target.value })}>
-              <option value="">— Хичээлгүй —</option>
-              {courses.map((c) => (
-                <option key={c.id} value={c.id}>
-                  {c.name}
-                </option>
-              ))}
-            </select>
+            <CourseSelect value={d.course_id} onChange={(id) => set({ course_id: id })} courses={courses} />
           </label>
           <label className="label">
             Эрэмбэ

@@ -51,12 +51,12 @@ export default function SettingsClient({ initialTab }: { initialTab: Tab }) {
 function ProfileTab() {
   const supabase = createClient();
   const { user, profile, setProfile, toast } = useApp();
-  const [f, setF] = useState({ full_name: profile.full_name ?? '', school: profile.school ?? '', major: profile.major ?? '' });
+  const [f, setF] = useState({ full_name: profile.full_name ?? '' });
   const [busy, setBusy] = useState(false);
   async function save(e: React.FormEvent) {
     e.preventDefault();
     setBusy(true);
-    const patch = { full_name: f.full_name.trim() || null, school: f.school.trim() || null, major: f.major.trim() || null };
+    const patch = { full_name: f.full_name.trim() || null };
     const { error } = await supabase.from('profiles').update(patch).eq('id', user.id);
     setBusy(false);
     if (error) return toast(mnError(error), 'error');
@@ -86,16 +86,6 @@ function ProfileTab() {
         И-мэйл
         <input className="input opacity-70" value={user.email} readOnly />
       </label>
-      <div className="grid gap-4 sm:grid-cols-2">
-        <label className="label">
-          Сургууль
-          <input className="input" value={f.school} onChange={(e) => setF({ ...f, school: e.target.value })} placeholder="СЭЗИС" maxLength={100} />
-        </label>
-        <label className="label">
-          Мэргэжил
-          <input className="input" value={f.major} onChange={(e) => setF({ ...f, major: e.target.value })} placeholder="Бизнесийн мэдээллийн систем" maxLength={100} />
-        </label>
-      </div>
       <button type="submit" disabled={busy} className="btn btn-primary self-start">
         Хадгалах
       </button>
@@ -125,7 +115,7 @@ function RemindersTab() {
   return (
     <div className="flex flex-col gap-6">
       <section className="card p-6">
-        <h2 className="section-title">Анхдагч сануулга</h2>
+        <h2 className="section-title">Сануулга</h2>
         <p className="mb-4 mt-1 text-sm text-muted">Шинэ ажил болон танд оноогдсон бүлгийн ажилд эдгээр хугацаанд сануулга ирнэ. Ажил бүр дээр тусад нь өөрчилж болно.</p>
         <div className="flex flex-wrap gap-2">
           {REMINDER_OPTIONS.map((o) => {
@@ -297,7 +287,7 @@ function AccountTab() {
               ? profile.premium_until
                 ? `${formatDateTime(profile.premium_until)} хүртэл хүчинтэй.`
                 : 'Хязгааргүй бүлэг, карт, Premium загварууд нээлттэй.'
-              : 'Бүх үндсэн боломж үнэгүй. Premium — хязгааргүй бүлэг, давтлагын карт, Premium загварууд.'}
+              : 'Бүх үндсэн боломж үнэгүй.'}
           </p>
         </div>
         <Link href="/billing" className={`btn ${isPremium(profile) ? 'btn-outline' : 'btn-primary'}`}>
@@ -308,7 +298,7 @@ function AccountTab() {
       <section className="card flex flex-wrap items-center gap-4 p-6">
         <div className="min-w-[200px] flex-1">
           <h2 className="section-title">Хуанли экспорт</h2>
-          <p className="text-sm text-muted">Хичээлийн хуваарь, хугацаатай ажлуудаа .ics файлаар татаж Google/Apple Calendar-д оруулна.</p>
+          <p className="text-sm text-muted">Хичээлийн хуваарь, хугацаатай ажлуудаа .ics файлаар татаж Google/Apple Calendar-д оруулаарай.</p>
         </div>
         <button
           type="button"

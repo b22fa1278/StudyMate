@@ -11,6 +11,7 @@ import type { Flashcard } from '@/lib/types';
 import { useApp } from '@/components/app-context';
 import { CourseDot, Empty, Modal, PageHeader, Spinner } from '@/components/ui';
 import ReviewSession from './ReviewSession';
+import CourseSelect, { firstCourseId } from '@/components/CourseSelect';
 
 type Draft = { id?: string; front: string; back: string; course_id: string };
 
@@ -95,7 +96,7 @@ export default function ReviewPage() {
   return (
     <div className="mx-auto max-w-5xl">
       <PageHeader title="Давтлага" sub="Онол, нэр томьёогоо карт болгож, мартахаас нь өмнө давтана">
-        <button type="button" className="btn btn-outline" onClick={() => setDraft({ front: '', back: '', course_id: course !== 'all' && course !== 'none' ? course : '' })}>
+        <button type="button" className="btn btn-outline" onClick={() => setDraft({ front: '', back: '', course_id: course !== 'all' && course !== 'none' ? course : firstCourseId(courses) })}>
           <Plus size={16} /> Карт нэмэх
         </button>
         <button type="button" className="btn btn-primary" disabled={!due.length} onClick={() => setSession([...due].sort(() => Math.random() - 0.5))}>
@@ -119,7 +120,7 @@ export default function ReviewPage() {
             text="Тэмдэглэлдээ «Нэр томьёо :: тайлбар» гэж бичээд «Карт үүсгэх» дарахад автоматаар карт болно. Эсвэл гараар нэмээрэй."
             action={
               <div className="flex flex-wrap justify-center gap-2">
-                <button type="button" className="btn btn-primary" onClick={() => setDraft({ front: '', back: '', course_id: '' })}>
+                <button type="button" className="btn btn-primary" onClick={() => setDraft({ front: '', back: '', course_id: firstCourseId(courses) })}>
                   <Plus size={15} /> Эхний картаа нэмэх
                 </button>
                 <Link href="/notes" className="btn btn-outline">
@@ -239,14 +240,7 @@ export default function ReviewPage() {
             </label>
             <label className="label">
               Хичээл
-              <select className="input" value={draft.course_id} onChange={(e) => setDraft({ ...draft, course_id: e.target.value })}>
-                <option value="">— Сонгоогүй —</option>
-                {courses.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
+              <CourseSelect value={draft.course_id} onChange={(id) => setDraft({ ...draft, course_id: id })} courses={courses} />
             </label>
             {formErr && (
               <p className="text-sm text-danger" role="alert">
