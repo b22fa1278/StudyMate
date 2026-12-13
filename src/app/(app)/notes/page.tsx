@@ -11,6 +11,7 @@ import { formatDateTime } from '@/lib/date';
 import type { Group, Note, NoteTemplate } from '@/lib/types';
 import { useApp } from '@/components/app-context';
 import { CourseDot, Empty, Modal, PageHeader, Spinner } from '@/components/ui';
+import NotebookView from './NotebookView';
 
 /** FR-07/08: тэмдэглэлийн жагсаалт, загвараас үүсгэх */
 export default function NotesPage() {
@@ -27,6 +28,18 @@ export default function NotesPage() {
   const [creating, setCreating] = useState(false);
   const [draft, setDraft] = useState({ title: '', course_id: '', group_id: '', template: '' });
   const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<'list' | 'binder'>('list');
+  useEffect(() => {
+    try {
+      if (localStorage.getItem('sm-notes-view') === 'binder') setView('binder');
+    } catch {}
+  }, []);
+  const switchView = (v: 'list' | 'binder') => {
+    setView(v);
+    try {
+      localStorage.setItem('sm-notes-view', v);
+    } catch {}
+  };
 
   const load = useCallback(async () => {
     const [n, g, t] = await Promise.all([
@@ -77,6 +90,14 @@ export default function NotesPage() {
   return (
     <div className="mx-auto max-w-6xl">
       <PageHeader title="Тэмдэглэл" sub="Лекц, бэлтгэл, санаагаа нэг дор — бүлэгтэйгээ хуваалцаж болно">
+        <div className="seg" role="group" aria-label="Харагдац">
+          <button type="button" aria-pressed={view === 'list'} onClick={() => switchView('list')} className={`seg-btn ${view === 'list' ? 'seg-on' : ''}`}>
+            Жагсаалт
+          </button>
+          <button type="button" aria-pressed={view === 'binder'} onClick={() => switchView('binder')} className={`seg-btn ${view === 'binder' ? 'seg-on' : ''}`}>
+            Дэвтэр
+          </button>
+        </div>
         <button
           type="button"
           className="btn btn-accent"
@@ -89,6 +110,10 @@ export default function NotesPage() {
         </button>
       </PageHeader>
 
+      {view === 'binder' ? (
+        loading ? <Spinner /> : <NotebookView notes={notes} courses={courses} />
+      ) : (
+      <>
       <div className="mb-5 flex flex-wrap items-center gap-2">
         {[
           { v: 'all', l: 'Бүгд' },
@@ -148,6 +173,9 @@ export default function NotesPage() {
             );
           })}
         </div>
+      )}
+
+      </>
       )}
 
       <Modal open={creating} onClose={() => setCreating(false)} title="Шинэ тэмдэглэл">
