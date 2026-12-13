@@ -1,5 +1,6 @@
 'use client';
 
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Bell, Check, Download, Monitor, Moon, Sun } from 'lucide-react';
@@ -11,6 +12,8 @@ import { ACCENTS, type Feedback, type ThemeMode, type TextSize } from '@/lib/typ
 import { useApp } from '@/components/app-context';
 import { notify } from '@/components/ReminderPoller';
 import { PageHeader } from '@/components/ui';
+import { isPremium } from '@/lib/profile';
+import ImageUpload from '@/components/ImageUpload';
 
 export type Tab = 'profile' | 'reminders' | 'appearance' | 'account';
 const TAB_LABEL: Record<Tab, string> = { profile: 'Профайл', reminders: 'Сануулга', appearance: 'Харагдах байдал', account: 'Бүртгэл' };
@@ -62,6 +65,19 @@ function ProfileTab() {
   }
   return (
     <form onSubmit={save} className="card flex max-w-xl flex-col gap-4 p-6">
+      <ImageUpload
+        bucket="avatars"
+        folder={user.id}
+        currentUrl={profile.avatar_url}
+        maxMb={2}
+        label="Профайл зураг"
+        onSaved={async (url) => {
+          const { error } = await supabase.from('profiles').update({ avatar_url: url }).eq('id', user.id);
+          if (error) return toast(mnError(error), 'error');
+          setProfile({ ...profile, avatar_url: url });
+          toast(url ? 'Профайл зураг шинэчлэгдлээ' : 'Зураг устгагдлаа');
+        }}
+      />
       <label className="label">
         Нэр
         <input className="input" value={f.full_name} onChange={(e) => setF({ ...f, full_name: e.target.value })} maxLength={80} />
@@ -275,14 +291,18 @@ function AccountTab() {
       <section className="card flex flex-wrap items-center gap-4 p-6">
         <div className="min-w-[200px] flex-1">
           <div className="eyebrow">Багц</div>
-          <div className="font-display text-xl font-bold text-head">{profile.plan === 'premium' ? 'Premium' : 'Үнэгүй'}</div>
-          <p className="text-sm text-muted">{profile.plan === 'premium' ? 'Хязгааргүй бүлэг, бүх боломж нээлттэй.' : 'Бүх үндсэн боломж үнэгүй. Premium (хязгааргүй бүлэг) — удахгүй QPay-ээр.'}</p>
+          <div className="font-display text-xl font-bold text-head">{isPremium(profile) ? 'Premium' : 'Үнэгүй'}</div>
+          <p className="text-sm text-muted">
+            {isPremium(profile)
+              ? profile.premium_until
+                ? `${formatDateTime(profile.premium_until)} хүртэл хүчинтэй.`
+                : 'Хязгааргүй бүлэг, карт, Premium загварууд нээлттэй.'
+              : 'Бүх үндсэн боломж үнэгүй. Premium — хязгааргүй бүлэг, давтлагын карт, Premium загварууд.'}
+          </p>
         </div>
-        {profile.plan !== 'premium' && (
-          <button type="button" className="btn btn-outline" disabled title="Удахгүй">
-            Premium — удахгүй
-          </button>
-        )}
+        <Link href="/billing" className={`btn ${isPremium(profile) ? 'btn-outline' : 'btn-primary'}`}>
+          {isPremium(profile) ? 'Төлбөрийн түүх' : 'Premium болох'}
+        </Link>
       </section>
 
       <section className="card flex flex-wrap items-center gap-4 p-6">
