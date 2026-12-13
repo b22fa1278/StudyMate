@@ -49,11 +49,12 @@
 
 ### 2. Supabase төсөл үүсгэх
 1. supabase.com → **New project** (бүс: Singapore эсвэл Tokyo — Монголд хамгийн ойр).
-2. **SQL Editor** → дараах 2 файлыг **дарааллаар нь** бүтнээр хуулж **Run**:
+2. **SQL Editor** → дараах 3 файлыг **дарааллаар нь** бүтнээр хуулж **Run**:
    1. `supabase/migrations/0001_init.sql` — үндсэн хүснэгт, RLS, триггер, функц
    2. `supabase/migrations/0002_payments_catalog_storage.sql` — багц/захиалга/төлбөр, загварын каталог, давтлагын карт, Storage bucket + бодлого, админы статистик
+   3. `supabase/migrations/0003_class_periods.sql` — хэрэглэгч өөрийн сургуулийн хичээлийн цагийг (1-р цаг, 2-р цаг…) тохируулах
 
-   Нийт 17 хүснэгт (бүгдэд RLS). 0002-ыг дахин ажиллуулахад алдаа гарахгүй.
+   Нийт 17 хүснэгт (бүгдэд RLS). 0002, 0003-ыг дахин ажиллуулахад алдаа гарахгүй.
 3. **Authentication → URL Configuration**:
    - Site URL: `http://localhost:3000` (deploy хийсний дараа Vercel хаягаа)
    - Redirect URLs: `http://localhost:3000/auth/callback`, `https://<таны-домэйн>/auth/callback`

@@ -30,7 +30,7 @@
 
 ## 2. Таны хийх ажлын дараалал
 
-1. `supabase/migrations/0002_payments_catalog_storage.sql`-ийг Supabase SQL Editor дээр ажиллуулах.
+1. `supabase/migrations/0002_payments_catalog_storage.sql`, дараа нь `0003_class_periods.sql`-ийг Supabase SQL Editor дээр ажиллуулах.
 2. `.env.local`-д шинэ хувьсагчуудыг нэмэх (`.env.example`-ийг харна).
 3. `npm install` → `npm run dev` → доорх шалгах жагсаалтыг local дээр шалгах. `npm run typecheck`-ийн алдааг надад илгээвэл засна.
 4. QPay sandbox-оор (`QPAY_MOCK=false`) нэхэмжлэх үүсч, QR гарч байгааг шалгах. Sandbox нэхэмжлэхийг төлөх боломжгүй бол `QPAY_MOCK=true` тохируулж туршилтын банкаар төлнө. **Аль аргыг ашиглаж байгаагаа багшид шударгаар хэлэх.**
@@ -138,6 +138,6 @@ erDiagram
 
 ## 6. Commit түүх (`defense-2` салбар)
 
-Өөрчлөлтүүд `defense-2` салбарт 15 тусдаа commit болж орсон (`git log --oneline main..defense-2`). Vercel энэ салбарт тусдаа preview хаяг үүсгэнэ — тэнд шалгаад GitHub дээр Pull request → Merge хийж main-д нэгтгэнэ.
+Өөрчлөлтүүд `defense-2` салбарт тусдаа commit-ууд болж орсон (`git log --oneline main..defense-2`). Vercel энэ салбарт тусдаа preview хаяг үүсгэнэ — тэнд шалгаад GitHub дээр Pull request → Merge хийж main-д нэгтгэнэ.
 
 Хамгаалалтаас өмнө commit бүрийг GitHub дээр нээж (`Commits` → тухайн commit) өөрчлөгдсөн мөрүүдийг уншиж, юу хийдгийг өөрийн үгээр тайлбарлаж чаддаг болоорой — кодын асуулт тэндээс гарна.
