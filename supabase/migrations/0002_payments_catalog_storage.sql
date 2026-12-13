@@ -74,7 +74,7 @@ create table if not exists public.payments (
   short_url           text,
   bank_urls           jsonb not null default '[]'::jsonb,
   -- Webhook-ийн URL-д явах санамсаргүй нууц. Хэрэглэгчид ХЭЗЭЭ Ч буцаахгүй.
-  callback_token      text not null unique default encode(gen_random_bytes(24), 'hex'),
+  callback_token      text not null unique default replace(gen_random_uuid()::text || gen_random_uuid()::text, '-', ''),
   status              text not null default 'pending' check (status in ('pending', 'paid', 'failed')),
   provider_payment_id text,
   paid_amount         int,
