@@ -1,7 +1,8 @@
 import { createServerClient } from '@supabase/ssr';
 import { NextResponse, type NextRequest } from 'next/server';
 
-const PUBLIC_PATHS = ['/login', '/auth'];
+// Зочин (нэвтрээгүй) үзэж болох хуудсууд
+const PUBLIC_PATHS = ['/login', '/auth', '/templates', '/pricing', '/pay/mock'];
 
 /** Сессийг шинэчилж, нэвтрээгүй хэрэглэгчийг /login руу шилжүүлнэ. */
 export async function updateSession(request: NextRequest) {
@@ -29,7 +30,7 @@ export async function updateSession(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const path = request.nextUrl.pathname;
-  const isPublic = PUBLIC_PATHS.some((p) => path.startsWith(p));
+  const isPublic = path === '/' || PUBLIC_PATHS.some((p) => path === p || path.startsWith(p + '/'));
 
   if (!user && !isPublic && !path.startsWith('/api')) {
     const url = request.nextUrl.clone();
