@@ -35,5 +35,8 @@ export function storeTheme(p: ThemePrefs) {
   }
 }
 
+/** Хуудас зурагдахаас өмнө (THEME_INIT_SCRIPT дотор) ажиллах хэсэг: хугацаа дууссан бол асаахгүй */
+export const HOLIDAY_INIT = `try{var hid=localStorage.getItem('sm-holiday');var n=new Date();var t=(n.getMonth()+1)*100+n.getDate();if(hid==='newyear'&&(t>=1201||t<=110)){document.documentElement.dataset.holiday=hid;}}catch(e){}`;
+
 /** Хуудас зурагдахаас өмнө ажиллах жижиг скрипт — өнгө "анивчихаас" сэргийлнэ. */
-export const THEME_INIT_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('${KEY}')||'{}');var m=s.mode||'dark';var d=m==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m;var h=document.documentElement;h.dataset.theme=d;h.dataset.accent=s.accent||'teal';h.dataset.size=s.size||'md';}catch(e){document.documentElement.dataset.theme='dark';}})();`;
+export const THEME_INIT_SCRIPT = `(function(){try{var s=JSON.parse(localStorage.getItem('${KEY}')||'{}');var m=s.mode||'dark';var d=m==='system'?(window.matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):m;var h=document.documentElement;h.dataset.theme=d;h.dataset.accent=s.accent||'teal';h.dataset.size=s.size||'md';}catch(e){document.documentElement.dataset.theme='dark';}${HOLIDAY_INIT}})();`;
