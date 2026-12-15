@@ -17,6 +17,7 @@ type CheckoutData = {
   order: { id: string; amount: number; plan_name: string };
   payment: { id: string; qr_text: string | null; qr_image: string | null; short_url: string | null; bank_urls: { name: string; logo?: string; link: string }[] };
   mock: boolean;
+  provider?: 'botxon' | 'mock' | 'qpay';
 };
 
 const FEATURES: [string, boolean, boolean][] = [
@@ -326,6 +327,9 @@ function Checkout({ data, onClose, onPaid }: { data: CheckoutData; onClose: () =
             )}
           </div>
           <p className="mt-3 text-xs text-muted">Төлбөр орж ирмэгц webhook-оор төлөв автоматаар «Төлөгдсөн» болно.</p>
+          <p className="mt-1 text-[11px] text-muted">
+            Төлбөрийн систем: {data.provider === 'botxon' ? 'QPay (жинхэнэ)' : data.provider === 'mock' ? 'Туршилтын банк' : 'QPay sandbox (туршилтын)'}
+          </p>
         </div>
       )}
     </Modal>
