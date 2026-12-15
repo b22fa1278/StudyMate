@@ -36,6 +36,7 @@ export async function POST(req: Request) {
   if (pErr || !pay) return NextResponse.json({ error: pErr?.message ?? 'Төлбөр үүсгэж чадсангүй' }, { status: 500 });
 
   const base = appUrl(req);
+  const { data: profile } = await admin.from('profiles').select('full_name').eq('id', user.id).maybeSingle();
   try {
     const inv = await createInvoice({
       senderInvoiceNo: order.id.slice(0, 8).toUpperCase(),
@@ -43,6 +44,8 @@ export async function POST(req: Request) {
       description: `StudyMate ${plan.name}`,
       callbackUrl: `${base}/api/payments/qpay/callback?token=${pay.callback_token}`,
       mockPayUrl: `${base}/pay/mock/${pay.id}`,
+      orderRef: order.id,
+      customerName: profile?.full_name ?? undefined,
     });
     const { error } = await admin
       .from('payments')
