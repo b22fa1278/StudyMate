@@ -134,7 +134,7 @@ erDiagram
   note_templates }o--|| note_templates : "ангилал, Premium"
   announcements }o--|| profiles : "админ"
 ```
-Шинэ хүснэгтүүд: `plans`, `orders`, `payments`, `flashcards`, `card_reviews`. Нийт 17 хүснэгт.
+Шинэ хүснэгтүүд: `plans`, `orders`, `payments`, `flashcards`, `card_reviews`. Нийт 18 хүснэгт.
 
 ## 6. Commit түүх (`defense-2` салбар)
 
