@@ -234,10 +234,18 @@ function Checkout({ data, onClose, onPaid }: { data: CheckoutData; onClose: () =
         if ((payload.new as Order).status === 'paid') markPaid();
       })
       .subscribe();
+    let tick = 0;
     const timer = setInterval(async () => {
+      tick += 1;
       const { data: o } = await supabase.from('orders').select('status').eq('id', data.order.id).maybeSingle();
-      if (o?.status === 'paid') markPaid();
-      else if (o?.status === 'cancelled') setStatus('cancelled');
+      if (o?.status === 'paid') return markPaid();
+      if (o?.status === 'cancelled') return setStatus('cancelled');
+      // Webhook алдагдсан тохиолдолд 12 секунд тутам төлбөрийн системээс өөрөөс нь шалгуулна (нөөц арга)
+      if (tick % 3 === 0) {
+        const res = await fetch('/api/payments/check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ order_id: data.order.id }) }).catch(() => null);
+        const body = res?.ok ? ((await res.json().catch(() => ({}))) as { status?: string }) : {};
+        if (body.status === 'paid') markPaid();
+      }
     }, 4000);
     return () => {
       clearInterval(timer);
@@ -317,7 +325,7 @@ function Checkout({ data, onClose, onPaid }: { data: CheckoutData; onClose: () =
               </>
             )}
           </div>
-          <p className="mt-3 text-xs text-muted">Төлбөр орж ирмэгц QPay-ийн webhook-оор төлөв автоматаар «Төлөгдсөн» болно.</p>
+          <p className="mt-3 text-xs text-muted">Төлбөр орж ирмэгц webhook-оор төлөв автоматаар «Төлөгдсөн» болно.</p>
         </div>
       )}
     </Modal>

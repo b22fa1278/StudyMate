@@ -9,9 +9,14 @@
  *   4. POST /v2/payment/check   → webhook-д шууд итгэхгүй, QPay-ээс дахин баталгаажуулна
  *
  * QPAY_MOCK=true үед QPay руу хандахгүй, туршилтын банкны хуудсаар (/pay/mock/...) төлнө.
+ * PAYMENT_PROVIDER=botxon үед Botxon gateway-ээр жинхэнэ QPay нэхэмжлэх үүсч, мөнгө өөрийн данс руу орно.
  */
 
-export const QPAY_MOCK = process.env.QPAY_MOCK === 'true';
+import { createBotxonInvoice, getBotxonInvoice } from './botxon';
+
+export const PAYMENT_PROVIDER: 'botxon' | 'mock' | 'qpay' =
+  process.env.PAYMENT_PROVIDER === 'botxon' ? 'botxon' : process.env.QPAY_MOCK === 'true' ? 'mock' : 'qpay';
+export const QPAY_MOCK = PAYMENT_PROVIDER === 'mock';
 
 const BASE = (process.env.QPAY_BASE_URL || 'https://merchant-sandbox.qpay.mn').replace(/\/$/, '');
 
@@ -64,7 +69,20 @@ export async function createInvoice(p: {
   description: string;
   callbackUrl: string;
   mockPayUrl: string;
+  orderRef: string;
+  customerName?: string;
 }): Promise<Invoice> {
+  if (PAYMENT_PROVIDER === 'botxon') {
+    const inv = await createBotxonInvoice({ amount: p.amount, description: p.description, orderRef: p.orderRef, customerName: p.customerName });
+    return {
+      invoice_id: inv.id,
+      qr_text: inv.qrText ?? null,
+      // Botxon "data:image/png;base64,..." хэлбэрээр өгдөг; UI нь зөвхөн base64 хэсгийг хүлээнэ
+      qr_image: inv.qrImage ? inv.qrImage.replace(/^data:image\/\w+;base64,/, '') : null,
+      short_url: inv.shortUrl ?? null,
+      bank_urls: inv.urls ?? [],
+    };
+  }
   if (QPAY_MOCK) {
     return {
       invoice_id: `MOCK-${p.senderInvoiceNo}`,
@@ -99,6 +117,12 @@ export async function createInvoice(p: {
 
 /** Нэхэмжлэх төлөгдсөн эсэхийг QPay-ээс асууна. mockPaidAt — зөвхөн туршилтын горимд. */
 export async function checkPayment(invoiceId: string, mockPaidAt: string | null, amount: number): Promise<PaymentCheck> {
+  if (PAYMENT_PROVIDER === 'botxon') {
+    // Төлбөрийн эцсийн үнэн: Botxon pending үед QPay-ээс дахин шалгаж хариулна
+    const r = await getBotxonInvoice(invoiceId);
+    const paid = r.status === 'paid';
+    return { paid, paidAmount: paid ? Number(r.amount) : 0, paymentId: paid ? (r.paymentId ?? `BOTXON-${r.id}`) : null, raw: r };
+  }
   if (QPAY_MOCK) {
     return { paid: !!mockPaidAt, paidAmount: mockPaidAt ? amount : 0, paymentId: mockPaidAt ? `MOCKPAY-${invoiceId}` : null, raw: { mock: true, mockPaidAt } };
   }

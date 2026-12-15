@@ -73,6 +73,10 @@ NEXT_PUBLIC_SUPABASE_URL=https://xxxx.supabase.co
 NEXT_PUBLIC_SUPABASE_ANON_KEY=...
 SUPABASE_SERVICE_ROLE_KEY=...   # зөвхөн сервер талд — хэзээ ч олон нийтэд бүү гарга
 APP_URL=http://localhost:3000
+PAYMENT_PROVIDER=botxon         # жинхэнэ QPay; хоосон бол доорх sandbox
+BOTXON_GATEWAY_URL=https://botxon.chat
+BOTXON_GATEWAY_KEY=gw_live_...  # зөвхөн сервер талд
+BOTXON_WEBHOOK_SECRET=whsec_... # зөвхөн сервер талд
 QPAY_BASE_URL=https://merchant-sandbox.qpay.mn
 QPAY_USERNAME=TEST_MERCHANT
 QPAY_PASSWORD=123456
@@ -102,14 +106,22 @@ where id = (select id from auth.users where email = 'таны@имэйл.mn');
 
 ## Төлбөр (QPay) туршиж үзэх заавар
 
-**Урсгал:** Багц сонгох → `POST /api/payments/create` (үнийг DB-ээс авч захиалга + QPay нэхэмжлэх үүсгэнэ) → QR / банкны апп → QPay `GET|POST /api/payments/qpay/callback?token=…` webhook дуудна → сервер QPay-ийн `/v2/payment/check`-ээр **дахин баталгаажуулна** → `mark_payment_paid()` нэг транзакцаар төлбөр, захиалга («Хүлээгдэж буй» → «Төлөгдсөн»), хэрэглэгчийн Premium-ийг шинэчилнэ → хуудас Supabase Realtime-аар шууд шинэчлэгдэнэ.
+Төлбөрийн систем гурван горимтой, `PAYMENT_PROVIDER` болон `QPAY_MOCK`-оор сонгоно:
 
+| Горим | Тохиргоо | Мөнгө |
+| --- | --- | --- |
+| **Жинхэнэ QPay (Botxon)** | `PAYMENT_PROVIDER=botxon` + `BOTXON_GATEWAY_KEY`, `BOTXON_WEBHOOK_SECRET` | Өөрийн банкны данс руу шууд орно |
+| QPay sandbox | `PAYMENT_PROVIDER` хоосон, `QPAY_MOCK=false` | Шилжихгүй (туршилтын орчин) |
+| Туршилтын банк | `QPAY_MOCK=true` | Шилжихгүй, `/pay/mock/<id>` хуудсаар төлнө |
+
+**Production (Botxon) дээр туршиж үзэх:**
 1. Туршилтын хэрэглэгчээр нэвтэрнэ → **Багц ба төлбөр** → «QPay-ээр төлөх».
-2. **QPay sandbox (`QPAY_MOCK=false`)** — QPay-ийн туршилтын нэхэмжлэх, QR үүснэ. Webhook ажиллахын тулд `APP_URL` нь нийтэд нээлттэй (Vercel) хаяг байх ёстой. Localhost дээр «Шалгах» товч нь webhook-той яг ижил баталгаажуулалтыг гараар ажиллуулна.
-3. **Туршилтын банк (`QPAY_MOCK=true`)** — QPay sandbox-ийн нэхэмжлэхийг жинхэнэ банкны апп-аар төлөх боломжгүй тохиолдолд ашиглана. QR кодыг утсаараа уншуулах эсвэл «Туршилтын банкаар төлөх» дарахад `/pay/mock/<id>` хуудас нээгдэнэ → «Төлөх» → сервер QPay-ийн адилаар webhook руу хүсэлт илгээнэ → төлөв автоматаар «Төлөгдсөн» болно. Мөнгө шилжихгүй.
-4. Админ → **Захиалга** табаас төлөв, дүнг; самбарын графикаас орлогыг харна.
+2. QR кодыг банкны апп-аараа уншуулна (утсан дээр банкны товчоор шууд нээж болно) → төлнө.
+3. Botxon `POST /api/payments/botxon/webhook` руу мэдэгдэл илгээнэ → сервер гарын үсгийг HMAC SHA-256-аар шалгаж, Botxon-оос төлбөрийн төлвийг дахин асууж, дүнг тулгана → захиалга «Төлөгдсөн», Premium идэвхжинэ. Цонх Realtime-аар өөрөө шинэчлэгдэнэ.
+4. Webhook алдагдвал цонх 12 секунд тутам `/api/payments/check`-ээр нөөцөөр шалгана. «Шалгах» товчоор гараар ч шалгаж болно.
 
-Ижил webhook хоёр удаа ирсэн ч `mark_payment_paid()` зөвхөн `pending` төлбөрийг шинэчилдэг тул Premium давхар сунгагдахгүй.
+Жинхэнэ мөнгө шилжих тул туршихдаа админ самбараас багцын үнийг бага (жишээ нь 100₮) болгож болно.
+Botxon-д бүртгүүлэхдээ webhook хаягийг `https://<домэйн>/api/payments/botxon/webhook` гэж өгнө.
 
 ## Туршилтын эрх (хамгаалалтад)
 | Эрх | И-мэйл | Нууц үг |
