@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient, createServiceClient } from '@/lib/supabase/server';
-import { createInvoice, QPAY_MOCK } from '@/lib/qpay';
+import { createInvoice, PAYMENT_PROVIDER, QPAY_MOCK } from '@/lib/qpay';
 import { appUrl } from '@/lib/payments';
 
 /**
@@ -52,16 +52,20 @@ export async function POST(req: Request) {
       .update({ invoice_id: inv.invoice_id, qr_text: inv.qr_text, qr_image: inv.qr_image, short_url: inv.short_url, bank_urls: inv.bank_urls })
       .eq('id', pay.id);
     if (error) throw new Error(error.message);
+    // Vercel Logs-д аль төлбөрийн систем ашиглагдсаныг харуулна (нууц утга бичихгүй)
+    console.log(`[payments/create] provider=${PAYMENT_PROVIDER} invoice=${inv.invoice_id} qr_image=${inv.qr_image ? 'yes' : 'no'} qr_text=${inv.qr_text ? inv.qr_text.slice(0, 12) + '…' : 'no'}`);
 
     return NextResponse.json({
       order: { id: order.id, amount: order.amount, plan_name: plan.name },
       payment: { id: pay.id, qr_text: inv.qr_text, qr_image: inv.qr_image, short_url: inv.short_url, bank_urls: inv.bank_urls },
       mock: QPAY_MOCK,
+      provider: PAYMENT_PROVIDER,
     });
   } catch (e) {
     await admin.from('payments').update({ status: 'failed' }).eq('id', pay.id);
     await admin.from('orders').update({ status: 'cancelled' }).eq('id', order.id);
     const msg = e instanceof Error ? e.message : 'QPay-тэй холбогдож чадсангүй';
+    console.error(`[payments/create] provider=${PAYMENT_PROVIDER} error=${msg}`);
     return NextResponse.json({ error: msg }, { status: 502 });
   }
 }
